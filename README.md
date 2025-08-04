@@ -5,9 +5,9 @@ This repository includes the code base used in the paper "GenJoin: Conditional G
 
 ## Authors
 
-* Pavel Sulimov; Zurich University of Applied Sciences; Winterthur, Switzerland; [pavel.sulimov@zhaw.ch](pavel.sulimov@zhaw.ch)
-* Claude Lehmann; Zurich University of Applied Sciences; Winterthur, Switzerland; [claude.lehmann@zhaw.ch](claude.lehmann@zhaw.ch)
-* Kurt Stockinger; Zurich University of Applied Sciences; Winterthur, Switzerland; [kurt.stockinger@zhaw.ch](kurt.stockinger@zhaw.ch)
+* Pavel Sulimov; Zurich University of Applied Sciences; Winterthur, Switzerland; [pavel.sulimov@zhaw.ch](mailto:pavel.sulimov@zhaw.ch)
+* Claude Lehmann; Zurich University of Applied Sciences; Winterthur, Switzerland; [claude.lehmann@zhaw.ch](mailto:claude.lehmann@zhaw.ch)
+* Kurt Stockinger; Zurich University of Applied Sciences; Winterthur, Switzerland; [kurt.stockinger@zhaw.ch](mailto:kurt.stockinger@zhaw.ch)
 
 
 # Setup
@@ -16,7 +16,7 @@ The repository is split into two separate repositories:
 - [GenJoin_Repository](GenJoin_Repository/): This repository holds the code for the GenJoin method, its data collection and scripts for running the experiments. Please read the [GenJoin_Repository/README.md](OtherMethods_Repository/README.md) for additional information.
 - [OtherMethods_Repository](OtherMethods_Repository/): This repository contains the code for running AutoSteer and HybridQO. It is based on [our previous evaluation benchmark](https://github.com/edualc/lqo_ml_perspective/). Please read the [OtherMethods_Repository/README.md](OtherMethods_Repository/README.md) for additional information.
 
-> **NOTE: We recommend treating these two folders as distinct repositories, meaning the installed python virtual environment should not be reused across the two directories.
+> **NOTE**: We recommend treating these two folders as distinct repositories, meaning the installed python virtual environment should not be reused across the two directories.
 
 
 # Citations
