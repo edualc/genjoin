@@ -24,7 +24,6 @@ from src.database.selectivity_extractor import SelectivityExtractorCannotExtract
 from src.encoding.encoder import PSTHistogramEncoder, PSTEncoder, positional_encoding
 from src.encoding.join_graph import JoinGraph, JoinType, RedundantJoinException, JoinNotPossibleException
 from src.database.utils import ParsingNotPossible
-from src.models.query_environment import QueryEnv, TIMEOUT_IN_SEC
 from src.models.cvae import CVAE_G
 from src.utils.query_helper import parse_sql_query
 # from src.database.utils import SchemaExtractor
@@ -51,6 +50,14 @@ LOGS_FILENAME = 'logs'
 device = torch.device("cuda")
 softmax = nn.Softmax(dim=1)
 
+
+def kld_gaussians(mu1, std1, mu2, std2):
+    """
+    KL divergence between 2 Gaussians: N(mu1, std1**2) and N(mu2, std2**2)
+    
+    Source: https://stats.stackexchange.com/questions/7440/kl-divergence-between-two-univariate-gaussians
+    """
+    return torch.mean(torch.log(std2 / std1) + (std1**2 + (mu1 - mu2)**2) / (2*std2**2) - 1/2)
 
 def loss_function(loss_fn, pred, out, mu, logvar):
     """
@@ -222,12 +229,12 @@ def main(args):
                  config[WORKLOAD_NAME]['NUM_POSSIBLE_JOINS'] * QUERY_ENCODING_SIZE).to(device)
     
     optimizerG = torch.optim.RMSprop(model.parameters(), lr=config[WORKLOAD_NAME]['lr'])
-    schedulerG = StepLR(optimizerD, step_size=config[WORKLOAD_NAME]['step_size'], gamma=0.75)
-    kld_loss = nn.KLDivLoss(reduction='batchmean')
+    schedulerG = StepLR(optimizerG, step_size=config[WORKLOAD_NAME]['step_size'], gamma=0.75)
+    # kld_loss = nn.KLDivLoss(reduction='batchmean')
     ce_loss = nn.CrossEntropyLoss()
-    bce_loss = nn.BCEWithLogitsLoss()
-    mse_loss = nn.MSELoss()
-    nl_loss = nn.NLLLoss()
+    # bce_loss = nn.BCEWithLogitsLoss()
+    # mse_loss = nn.MSELoss()
+    # nl_loss = nn.NLLLoss()
     
     for epoch in range(1, config[WORKLOAD_NAME]['epochs'] + 1):
         train(epoch, train_dataloader, model, optimizerG, ce_loss)
