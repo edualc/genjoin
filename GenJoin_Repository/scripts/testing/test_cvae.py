@@ -170,14 +170,14 @@ def main(args):
             cvae_times, _, planning_time = gather_exec_time(hinted, executor, n_runs=N_RUNS,
                                              return_all=True, return_planning_time=True)
             cvae_results.append(('cVAE', run_id, EXPERIMENTS[args.experiment], qid, args.mode, inference_time, planning_time, cvae_times[-1]))
-            print(f'{(np.mean(pg_times[-3:]) + pg_planning_time):.2f}', f'{(np.mean(cvae_times[-3:]) + planning_time + inference_time):.2f}',  f'{inference_time:.2f}')
+            print(f'{(np.mean(pg_times[-N_RUNS:]) + pg_planning_time):.2f}', f'{(np.mean(cvae_times[-N_RUNS:]) + planning_time + inference_time):.2f}',  f'{inference_time:.2f}')
 
     temp = pd.DataFrame(cvae_results, columns=['method', 'run_id', 'experiment', 
                                                'query_ident', 'split', 'inference_time', 'planning_time', 'execution_time'])
     pg_df = pd.DataFrame(pg_results, columns=['method', 'run_id', 'experiment', 
                                                'query_ident', 'split', 'inference_time', 'planning_time', 'execution_time'])
-    print(f"Total Postgres time: {1/3 * (pg_df[pg_df.query_ident.isin(test_queries)]['execution_time'].sum() + pg_df[pg_df.query_ident.isin(test_queries)]['planning_time'].sum() + pg_df[pg_df.query_ident.isin(test_queries)]['inference_time'].sum()):.2f}ms")
-    print(f"Total cVAE time: {1/3 * (temp[temp.method == 'cVAE']['execution_time'].sum() + temp[temp.method == 'cVAE']['planning_time'].sum() + temp[temp.method == 'cVAE']['inference_time'].sum()):.2f}ms")
+    print(f"Total Postgres time: {1/N_MODELS * (pg_df[pg_df.query_ident.isin(test_queries)]['execution_time'].sum() + pg_df[pg_df.query_ident.isin(test_queries)]['planning_time'].sum() + pg_df[pg_df.query_ident.isin(test_queries)]['inference_time'].sum()):.2f}ms")
+    print(f"Total cVAE time: {1/N_MODELS * (temp[temp.method == 'cVAE']['execution_time'].sum() + temp[temp.method == 'cVAE']['planning_time'].sum() + temp[temp.method == 'cVAE']['inference_time'].sum()):.2f}ms")
     
     if args.dump:
         df = df[df.experiment != EXPERIMENTS[args.experiment]]
