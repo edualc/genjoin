@@ -28,10 +28,10 @@ from src.database.selectivity_extractor import PostgresSelectivityExtractor
 from src.utils.query_helper import parse_sql_query
 from src.utils.path_helper import WORKLOADS, DB_CONFIG
 from src.utils.train_test_splits import get_train_test_split
-from src.utils.viz import plot_exec_time_difference
+# from src.utils.viz import plot_exec_time_difference
 from scripts.generating.create_full_plan_data import generate_encoding, gather_exec_time
 # from src.models.cvae import CVAE_G, CVAE_D
-from scripts.training.train_cvae import kld_gaussians
+# from scripts.training.train_cvae import kld_gaussians
 
 from tqdm.auto import tqdm
 import wandb
@@ -39,6 +39,7 @@ import wandb
 LOGS_FILENAME = 'logs'
 TIMEOUT = 1.5 * 60 * 1000
 N_RUNS = 3
+N_MODELS = 3
 EXPERIMENTS = {
     'LeaveOneOutSplit1': 'leave_one_out_split_1', 
     'LeaveOneOutSplit2': 'leave_one_out_split_2',
@@ -97,7 +98,7 @@ def main(args):
     else:
         norm = 50
     model = dict()
-    for run_id in range(3):
+    for run_id in range(N_MODELS):
         model[run_id] = torch.load(f'./models/{SCHEMA_FOLDER}/cvae/run{run_id}/cvae_{args.experiment}.pt')
         model[run_id].eval()
         model[run_id].to('cpu')
@@ -128,8 +129,8 @@ def main(args):
 
     for qid in test_queries:
         # Set up initial confidences to compare against inside "chain-of-plans"
-        conf_dist_prev = 1e+8
-        out_dist_prev = 1e+8
+        # conf_dist_prev = 1e+8
+        # out_dist_prev = 1e+8
         counter = 0
 
         # ensure the garbage is collected at the beginning of each query
@@ -149,7 +150,7 @@ def main(args):
         conf_dist = (torch.exp(torch.tensor([0.0])) - 1) / (np.exp(1) - 1)
         out_dist = (torch.exp(torch.tensor([0.0])) - 1) / (np.exp(0.025) - 1)
         inference_fixed = (time.time() - inference_start) * 1000
-        for run_id in range(3):
+        for run_id in range(N_MODELS):
             # TODO: manage `pg_results` if we do not have `pg_live`
             if args.pg_live:
                 joins, pg_times, pg_planning_time = gather_join_order(query, executor=executor, for_postgres=True, n_runs=N_RUNS, return_planning_time=True)
@@ -160,12 +161,16 @@ def main(args):
                 pg_planning_time = pg_df[pg_df.query_ident == qid].planning_time.values[0]
             inference_run = time.time()
             out, mu, logvar, z = model[run_id](input_enc.view(-1, len(input_enc)), query_enc.view(-1, len(query_enc)), conf_dist.view(-1, len(conf_dist)), out_dist.view(-1, len(out_dist)))
-            hinted = hinter.vec_to_hint(jg, input_enc.detach().numpy().flatten())
+            # Convert model output (logits) to positional encoding values for vec_to_hint
+            from src.encoding.plan_decoder import model_output_to_hints
+            norm = 100 if WORKLOAD_NAME == 'join_order_benchmark' else 50
+            plan_enc_pred = model_output_to_hints(out, jg, norm=norm, method='argmax')
+            hinted = hinter.vec_to_hint(jg, plan_enc_pred)
             inference_time = inference_fixed + (time.time() - inference_run) * 1000
             cvae_times, _, planning_time = gather_exec_time(hinted, executor, n_runs=N_RUNS,
                                              return_all=True, return_planning_time=True)
-            cvae_results.append(('cVAE', run_id, EXPERIMENTS[args.experiment], qid, args.mode, inference_time, planning_time, cvae_times[-1], conf_dist_pred, out_dist_pred))
-            print(f'{(np.mean(pg_times[-3:]) + pg_planning_time):.2f}', f'{(np.mean(cvae_times[-3:]) + planning_time + inference_time):.2f}',  f'{inference_time:.2f}', f'{conf_dist_pred:.2f}', f'{out_dist_pred:.2f}')
+            cvae_results.append(('cVAE', run_id, EXPERIMENTS[args.experiment], qid, args.mode, inference_time, planning_time, cvae_times[-1]))
+            print(f'{(np.mean(pg_times[-3:]) + pg_planning_time):.2f}', f'{(np.mean(cvae_times[-3:]) + planning_time + inference_time):.2f}',  f'{inference_time:.2f}')
 
     temp = pd.DataFrame(cvae_results, columns=['method', 'run_id', 'experiment', 
                                                'query_ident', 'split', 'inference_time', 'planning_time', 'execution_time'])
